@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>Bilişim Sınıfı</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+*{box-sizing:border-box;font-family:Arial,Helvetica,sans-serif}
+body{margin:0;background:#0d1117;color:#fff}
+.hidden{display:none}
+
+/* LOGIN */
+#login{
+height:100vh;
+display:flex;
+flex-direction:column;
+align-items:center;
+justify-content:center;
+background:radial-gradient(circle,#0f3d2e,#000);
+text-align:center;
+}
+#login h1{color:#00ff9c;font-size:40px}
+#login input{
+padding:12px;
+font-size:16px;
+border:none;
+border-radius:8px;
+margin-top:10px;
+}
+#login button{
+margin-top:10px;
+padding:12px 20px;
+border:none;
+border-radius:8px;
+background:#00ff9c;
+font-weight:bold;
+cursor:pointer;
+}
+
+/* CREDITS */
+#credits{
+position:fixed;
+inset:0;
+background:black;
+color:white;
+display:none;
+justify-content:center;
+align-items:flex-end;
+overflow:hidden;
+}
+#credits div{
+animation:scroll 20s linear forwards;
+text-align:center;
+font-size:22px;
+}
+@keyframes scroll{
+from{transform:translateY(100%)}
+to{transform:translateY(-100%)}
+}
+
+/* MAIN */
+header{
+background:#161b22;
+padding:15px;
+display:flex;
+justify-content:space-between;
+align-items:center;
+}
+header h2{color:#00ff9c}
+
+.container{padding:15px;max-width:900px;margin:auto}
+
+/* ANNOUNCEMENTS */
+.announce{
+background:#161b22;
+padding:15px;
+border-radius:10px;
+margin-bottom:15px;
+}
+.comment{
+background:#0d1117;
+padding:8px;
+border-radius:8px;
+margin-top:5px;
+font-size:14px;
+display:flex;
+justify-content:space-between;
+}
+.comment button{
+background:red;
+border:none;
+color:white;
+border-radius:6px;
+cursor:pointer;
+}
+
+/* ADMIN */
+#admin input, #admin textarea{
+width:100%;
+padding:10px;
+border-radius:8px;
+border:none;
+margin-top:8px;
+}
+
+/* IMAGES */
+.images{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+gap:10px;
+}
+.images div{
+background:#161b22;
+padding:15px;
+border-radius:10px;
+text-align:center;
+}
+.images span{font-size:40px}
+
+@media(max-width:600px){
+header h2{font-size:18px}
+}
+</style>
+</head>
+
+<body>
+
+<!-- LOGIN -->
+<div id="login">
+<h1>Bilişim Sınıfı</h1>
+<p>Arduino & Teknoloji</p>
+<input id="username" placeholder="Kullanıcı adın">
+<button onclick="login()">Giriş Yap</button>
+<p id="wait">Credits için bekle...</p>
+</div>
+
+<!-- CREDITS -->
+<div id="credits">
+<div>
+<h2>BİLİŞİM SINIFI</h2><br><br>
+Mehmet 6/F<br><br>
+İbrahim 6/F<br><br>
+Kamil 6/F<br><br>
+Alper 6/F<br><br>
+Beytullah 6/F
+</div>
+</div>
+
+<!-- MAIN -->
+<div id="main" class="hidden">
+<header>
+<h2>Bilişim Sınıfı</h2>
+<button onclick="logout()">Çıkış</button>
+</header>
+
+<div class="container">
+
+<!-- ADMIN -->
+<div id="admin">
+<h3>📢 Duyuru Ekle (Gizli)</h3>
+<input type="password" id="adminPass" placeholder="Admin şifresi">
+<textarea id="annText" placeholder="Duyuru yaz"></textarea>
+<button onclick="addAnn()">Ekle</button>
+</div>
+
+<hr>
+
+<div id="announcements"></div>
+
+<h3>🔧 Arduino Köşesi</h3>
+<div class="images">
+<div><span>🔌</span><br>Devre</div>
+<div><span>💡</span><br>LED</div>
+<div><span>📟</span><br>Arduino</div>
+<div><span>🔘</span><br>Buton</div>
+</div>
+
+</div>
+</div>
+
+<script>
+let user=localStorage.getItem("user");
+if(user)showMain();
+
+function login(){
+let u=document.getElementById("username").value;
+if(!u)return;
+localStorage.setItem("user",u);
+showMain();
+}
+
+function logout(){
+localStorage.clear();
+location.reload();
+}
+
+function showMain(){
+document.getElementById("login").style.display="none";
+document.getElementById("main").classList.remove("hidden");
+loadAnn();
+}
+
+/* CREDITS EASTER EGG */
+setTimeout(()=>{
+document.getElementById("credits").style.display="flex";
+setTimeout(()=>document.getElementById("credits").style.display="none",20000);
+},7000);
+
+/* ANNOUNCEMENTS */
+let data=JSON.parse(localStorage.getItem("ann")||"[]");
+
+function addAnn(){
+if(document.getElementById("adminPass").value!=="bilisim123")return alert("Şifre yanlış");
+let t=document.getElementById("annText").value;
+if(!t)return;
+data.push({text:t,comments:[]});
+save();
+loadAnn();
+}
+
+function addComment(i){
+let c=prompt("Yorum yaz");
+if(!c)return;
+data[i].comments.push({u:user,t:c});
+save();
+loadAnn();
+}
+
+function delComment(i,j){
+if(data[i].comments[j].u!==user)return;
+data[i].comments.splice(j,1);
+save();
+loadAnn();
+}
+
+function loadAnn(){
+let d=document.getElementById("announcements");
+d.innerHTML="";
+data.forEach((a,i)=>{
+let div=document.createElement("div");
+div.className="announce";
+div.innerHTML=`<b>${a.text}</b><br>
+<button onclick="addComment(${i})">Yorum ekle</button>`;
+a.comments.forEach((c,j)=>{
+div.innerHTML+=`
+<div class="comment">
+<span>${c.u}: ${c.t}</span>
+<button onclick="delComment(${i},${j})">X</button>
+</div>`;
+});
+d.appendChild(div);
+});
+}
+
+function save(){
+localStorage.setItem("ann",JSON.stringify(data));
+}
+</script>
+
+</body>
+</html>
